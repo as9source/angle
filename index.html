@@ -1,511 +1,355 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
 <head>
-    <!-- Google Analytics -->
-  <!-- 
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-12F21C2HR0"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-12F21C2HR0');
-  </script>
-  -->
-   
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>アルミテラス屋根 干渉チェック</title>
-  
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- React & React DOM -->
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  
-  <!-- Babel Standalone -->
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-</head>
-<body>
-  <div id="root"></div>
-  
-  <script type="text/babel">
-    const { useState, useEffect } = React;
-
-    // Lucide React icons (inline)
-    const AlertTriangle = ({ className }) => (
-      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-        <line x1="12" y1="9" x2="12" y2="13"/>
-        <line x1="12" y1="17" x2="12.01" y2="17"/>
-      </svg>
-    );
-
-    const CheckCircle = ({ className }) => (
-      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-        <polyline points="22 4 12 14.01 9 11.01"/>
-      </svg>
-    );
-
-    const AlertCircle = ({ className }) => (
-      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-        <circle cx="12" cy="12" r="10"/>
-        <line x1="12" y1="8" x2="12" y2="12"/>
-        <line x1="12" y1="16" x2="12.01" y2="16"/>
-      </svg>
-    );
-
-    function TerraceRoofCalculator() {
-      const [inputs, setInputs] = useState({
-        mainRoofSlant: 530,
-        mainRoofHorizontal: 510,
-        sashToEaves: 200,
-        sashProjection: 30,
-        rafterSize: 67,
-      });
-
-      const [results, setResults] = useState(null);
-
-      const TERRACE_SLOPE = 10;
-
-      useEffect(() => {
-        if (inputs.mainRoofSlant && inputs.mainRoofHorizontal && inputs.sashToEaves && inputs.rafterSize) {
-          calculateInterference();
-        }
-      }, [inputs]);
-
-      const calculateInterference = () => {
-        const { mainRoofSlant, mainRoofHorizontal, sashToEaves, sashProjection, rafterSize } = inputs;
-
-        const mainRoofVertical = Math.sqrt(Math.pow(mainRoofSlant, 2) - Math.pow(mainRoofHorizontal, 2));
-        const mainRoofAngle = Math.atan2(mainRoofVertical, mainRoofHorizontal) * (180 / Math.PI);
-
-        const terraceSlopeRad = TERRACE_SLOPE * Math.PI / 180;
-        const terraceSlopeRatio = Math.tan(terraceSlopeRad);
-        const mainSlopeRatio = mainRoofVertical / mainRoofHorizontal;
-
-        let rafterTopHeight = rafterSize;
-        let rafterAdjustment = 0;
-
-        if (sashProjection > 0) {
-          const rafterDrop = sashProjection * terraceSlopeRatio;
-          const requiredBottomHeight = Math.ceil(rafterDrop);
-          const requiredTopHeight = requiredBottomHeight + rafterSize;
-          
-          if (requiredTopHeight > rafterSize) {
-            rafterAdjustment = requiredTopHeight - rafterSize;
-            rafterTopHeight = requiredTopHeight;
-          }
-        }
-
-        const terraceTopAtEave = rafterTopHeight - mainRoofHorizontal * terraceSlopeRatio;
-        const mainRoofBottomAtEave = sashToEaves - mainRoofHorizontal * mainSlopeRatio;
-        const clearance = mainRoofBottomAtEave - terraceTopAtEave;
-
-        let status = '';
-        let message = '';
-
-        if (clearance >= 10) {
-          status = 'safe';
-          message = `干渉しません。母屋屋根先端とのクリアランス: ${clearance.toFixed(0)}mm`;
-        } else if (clearance >= 0) {
-          status = 'warning';
-          message = `干渉する可能性があります。クリアランス: ${clearance.toFixed(0)}mm（10mm未満）`;
-        } else {
-          status = 'danger';
-          message = `干渉します！クリアランス: ${clearance.toFixed(0)}mm`;
-        }
-
-        setResults({
-          mainRoofAngle: mainRoofAngle.toFixed(1),
-          mainRoofVertical: mainRoofVertical.toFixed(0),
-          rafterTopHeight: rafterTopHeight.toFixed(1),
-          rafterAdjustment: rafterAdjustment.toFixed(1),
-          clearance: clearance.toFixed(1),
-          status,
-          message
-        });
-      };
-
-      const handleInputChange = (field, value) => {
-        const val = value === '' ? 0 : parseFloat(value);
-        setInputs(prev => ({
-          ...prev,
-          [field]: val || 0
-        }));
-      };
-
-      const handleInputFocus = (e) => {
-        e.target.value = '';
-      };
-
-      return (
-        <div className="max-w-7xl mx-auto p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
-          <div className="mb-8">
-            <button 
-              onClick={() => { window.location.href = "../"; }}
-              className="mb-4 px-6 py-2 bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold rounded-lg transition"
-            >
-              ← 目次に戻る
-            </button>
-            <h1 className="text-4xl font-bold text-gray-800 mb-2">アルミテラス屋根 干渉チェック</h1>
-            <p className="text-gray-600">母屋屋根とテラス屋根（10°勾配）の干渉を計算・視覚化します</p>
-          </div>
-          
-          <div className="grid lg:grid-cols-5 gap-6 mb-6">
-            <div className="lg:col-span-2 bg-white rounded-xl shadow-lg p-6">
-              <h2 className="text-2xl font-semibold text-gray-800 mb-6 border-b pb-3">寸法入力</h2>
-              
-              <div className="space-y-5">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    母屋屋根の斜め寸法 (mm)
-                  </label>
-                  <input
-                    type="number"
-                    value={inputs.mainRoofSlant}
-                    onChange={(e) => handleInputChange('mainRoofSlant', e.target.value)}
-                    onFocus={handleInputFocus}
-                    className="w-full px-4 py-3 text-lg border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    母屋屋根の水平寸法 (mm)
-                  </label>
-                  <input
-                    type="number"
-                    value={inputs.mainRoofHorizontal}
-                    onChange={(e) => handleInputChange('mainRoofHorizontal', e.target.value)}
-                    onFocus={handleInputFocus}
-                    className="w-full px-4 py-3 text-lg border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    サッシ上端から軒天までの高さ (mm)
-                  </label>
-                  <input
-                    type="number"
-                    value={inputs.sashToEaves}
-                    onChange={(e) => handleInputChange('sashToEaves', e.target.value)}
-                    onFocus={handleInputFocus}
-                    className="w-full px-4 py-3 text-lg border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    サッシの飛び出し寸法 (mm)
-                  </label>
-                  <input
-                    type="number"
-                    value={inputs.sashProjection}
-                    onChange={(e) => handleInputChange('sashProjection', e.target.value)}
-                    onFocus={handleInputFocus}
-                    className="w-full px-4 py-3 text-lg border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    垂木のサイズ（厚み） (mm)
-                  </label>
-                  <input
-                    type="number"
-                    value={inputs.rafterSize}
-                    onChange={(e) => handleInputChange('rafterSize', e.target.value)}
-                    onFocus={handleInputFocus}
-                    className="w-full px-4 py-3 text-lg border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="lg:col-span-3 bg-white rounded-xl shadow-lg p-6">
-              <h2 className="text-2xl font-semibold text-gray-800 mb-6 border-b pb-3">判定結果</h2>
-              
-              {results && (
-                <div className="space-y-5">
-                  <div className={`p-5 rounded-xl border-4 ${
-                    results.status === 'safe' ? 'bg-green-50 border-green-400' :
-                    results.status === 'warning' ? 'bg-yellow-50 border-yellow-400' :
-                    'bg-red-50 border-red-400'
-                  }`}>
-                    <div className="flex items-start">
-                      {results.status === 'safe' && <CheckCircle className="w-8 h-8 text-green-600 mr-3 flex-shrink-0" />}
-                      {results.status === 'warning' && <AlertCircle className="w-8 h-8 text-yellow-600 mr-3 flex-shrink-0" />}
-                      {results.status === 'danger' && <AlertTriangle className="w-8 h-8 text-red-600 mr-3 flex-shrink-0" />}
-                      <div>
-                        <p className={`font-bold text-xl ${
-                          results.status === 'safe' ? 'text-green-700' :
-                          results.status === 'warning' ? 'text-yellow-700' :
-                          'text-red-700'
-                        }`}>
-                          {results.message}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-gray-50 p-4 rounded-lg">
-                      <p className="text-sm text-gray-600 mb-1">母屋屋根の勾配</p>
-                      <p className="text-2xl font-bold text-gray-800">{results.mainRoofAngle}°</p>
-                    </div>
-
-                    <div className="bg-blue-50 p-4 rounded-lg">
-                      <p className="text-sm text-gray-600 mb-1">垂木掛け高さ</p>
-                      <p className="text-2xl font-bold text-blue-700">{results.rafterTopHeight} mm</p>
-                      {parseFloat(results.rafterAdjustment) > 0 && (
-                        <p className="text-xs text-blue-600 mt-1">
-                          ⚠ サッシ干渉のため +{results.rafterAdjustment}mm 上げる必要があります
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {results && (
-            <div className="bg-white rounded-xl shadow-lg p-8">
-              <h2 className="text-2xl font-semibold text-gray-800 mb-6">断面図（視覚化）</h2>
-              <svg viewBox="0 0 1200 700" className="w-full border-4 border-gray-300 rounded-lg bg-gradient-to-b from-sky-50 to-white">
-                {(() => {
-                  const scale = 0.8;
-                  const wallX = 200;
-                  const sashTopY = 500;
-                  
-                  const eaveY = sashTopY - inputs.sashToEaves * scale;
-                  const rafterTopY = sashTopY - parseFloat(results.rafterTopHeight) * scale;
-                  const mainRoofEndX = wallX + inputs.mainRoofHorizontal * scale;
-                  const mainRoofEndY = eaveY + parseFloat(results.mainRoofVertical) * scale;
-                  
-                  const terraceEndX = mainRoofEndX + 200;
-                  const terraceTopEndY = rafterTopY + (terraceEndX - wallX) / scale * Math.tan(TERRACE_SLOPE * Math.PI / 180) * scale;
-                  
-                  return (
-                    <>
-                      <line
-                        x1={wallX}
-                        y1={rafterTopY}
-                        x2={terraceEndX}
-                        y2={terraceTopEndY}
-                        stroke="#1E90FF"
-                        strokeWidth={inputs.rafterSize * scale}
-                        strokeLinecap="round"
-                      />
-                      
-                      <rect x={wallX - 20} y={100} width="20" height="600" fill="#D3D3D3" stroke="#666" strokeWidth="3" />
-                      <text x={wallX - 60} y="80" fontSize="18" fill="#333" fontWeight="bold">外壁</text>
-                      
-                      <rect
-                        x={wallX}
-                        y={sashTopY}
-                        width={inputs.sashProjection * scale}
-                        height="600"
-                        fill="#87CEEB"
-                        stroke="#4682B4"
-                        strokeWidth="3"
-                      />
-                      <text x={wallX + 10} y={sashTopY - 10} fontSize="14" fill="#000" fontWeight="bold">サッシ</text>
-                      <line x1={wallX} y1={sashTopY} x2={wallX + Math.max(inputs.sashProjection * scale + 50, 100)} y2={sashTopY} stroke="#333" strokeWidth="2" strokeDasharray="5,5" />
-                      <text x={wallX + Math.max(inputs.sashProjection * scale + 55, 105)} y={sashTopY + 5} fontSize="12" fill="#333">サッシ上端</text>
-                      
-                      <line
-                        x1={wallX}
-                        y1={eaveY}
-                        x2={mainRoofEndX}
-                        y2={mainRoofEndY}
-                        stroke="#8B4513"
-                        strokeWidth="16"
-                        strokeLinecap="round"
-                      />
-                      
-                      <rect x={wallX + 80} y={eaveY - 50} width="180" height="28" fill="white" stroke="#8B4513" strokeWidth="2" rx="5" />
-                      <text x={wallX + 90} y={eaveY - 28} fontSize="16" fill="#8B4513" fontWeight="bold">
-                        母屋屋根 ({results.mainRoofAngle}°)
-                      </text>
-                      
-                      <line
-                        x1={wallX}
-                        y1={eaveY}
-                        x2={mainRoofEndX + 50}
-                        y2={eaveY}
-                        stroke="#666"
-                        strokeWidth="2"
-                        strokeDasharray="8,4"
-                      />
-                      <rect x={wallX + 15} y={eaveY + 5} width="55" height="22" fill="white" stroke="#666" strokeWidth="1" rx="3" />
-                      <text x={wallX + 20} y={eaveY + 20} fontSize="12" fill="#666" fontWeight="bold">軒天</text>
-                      
-                      <rect
-                        x={wallX - inputs.rafterSize * scale / 2}
-                        y={rafterTopY - inputs.rafterSize * scale / 2}
-                        width={inputs.rafterSize * scale}
-                        height={inputs.rafterSize * scale}
-                        fill="#FFB347"
-                        stroke="#FF8C00"
-                        strokeWidth="2"
-                      />
-                      <circle cx={wallX} cy={rafterTopY} r="4" fill="#FFD700" stroke="#000" strokeWidth="1" />
-                      
-                      <rect x={wallX + 25} y={rafterTopY - inputs.rafterSize * scale / 2 - 5} width="80" height="22" fill="white" stroke="#FF8C00" strokeWidth="2" rx="3" />
-                      <text x={wallX + 30} y={rafterTopY - inputs.rafterSize * scale / 2 + 10} fontSize="13" fill="#FF8C00" fontWeight="bold">垂木掛け</text>
-                      
-                      <rect x={wallX + 220} y={rafterTopY - 55} width="170" height="30" fill="white" stroke="#1E90FF" strokeWidth="2" rx="5" />
-                      <text x={wallX + 235} y={rafterTopY - 33} fontSize="17" fill="#1E90FF" fontWeight="bold">
-                        テラス屋根 (10°)
-                      </text>
-                      
-                      {(() => {
-                        const terraceTopAtEaveX = mainRoofEndX;
-                        const terraceTopAtEaveY = rafterTopY + (mainRoofEndX - wallX) / scale * Math.tan(TERRACE_SLOPE * Math.PI / 180) * scale - inputs.rafterSize * scale / 2;
-                        
-                        return (
-                          <>
-                            <line
-                              x1={terraceTopAtEaveX}
-                              y1={mainRoofEndY}
-                              x2={terraceTopAtEaveX}
-                              y2={terraceTopAtEaveY}
-                              stroke="#FF4500"
-                              strokeWidth="4"
-                            />
-                            <line
-                              x1={terraceTopAtEaveX - 10}
-                              y1={mainRoofEndY}
-                              x2={terraceTopAtEaveX + 10}
-                              y2={mainRoofEndY}
-                              stroke="#FF4500"
-                              strokeWidth="4"
-                            />
-                            <line
-                              x1={terraceTopAtEaveX - 10}
-                              y1={terraceTopAtEaveY}
-                              x2={terraceTopAtEaveX + 10}
-                              y2={terraceTopAtEaveY}
-                              stroke="#FF4500"
-                              strokeWidth="4"
-                            />
-                            
-                            <rect
-                              x={terraceTopAtEaveX + 15}
-                              y={(mainRoofEndY + terraceTopAtEaveY) / 2 - 25}
-                              width="140"
-                              height="50"
-                              fill="white"
-                              stroke="#FF4500"
-                              strokeWidth="3"
-                              rx="5"
-                            />
-                            <text
-                              x={terraceTopAtEaveX + 25}
-                              y={(mainRoofEndY + terraceTopAtEaveY) / 2 - 5}
-                              fontSize="16"
-                              fill="#333"
-                              fontWeight="bold"
-                            >
-                              クリアランス
-                            </text>
-                            <text
-                              x={terraceTopAtEaveX + 45}
-                              y={(mainRoofEndY + terraceTopAtEaveY) / 2 + 15}
-                              fontSize="22"
-                              fill="#FF4500"
-                              fontWeight="bold"
-                            >
-                              {results.clearance}mm
-                            </text>
-                          </>
-                        );
-                      })()}
-                      
-                      <line x1={wallX - 80} y1={sashTopY} x2={wallX - 80} y2={rafterTopY - inputs.rafterSize * scale / 2} stroke="#2E8B57" strokeWidth="3" />
-                      <line x1={wallX - 90} y1={sashTopY} x2={wallX - 70} y2={sashTopY} stroke="#2E8B57" strokeWidth="3" />
-                      <line x1={wallX - 90} y1={rafterTopY - inputs.rafterSize * scale / 2} x2={wallX - 70} y2={rafterTopY - inputs.rafterSize * scale / 2} stroke="#2E8B57" strokeWidth="3" />
-                      
-                      <rect x={wallX - 195} y={(sashTopY + rafterTopY - inputs.rafterSize * scale / 2) / 2 - 18} width="110" height="36" fill="white" stroke="#2E8B57" strokeWidth="2" rx="3" />
-                      <text x={wallX - 190} y={(sashTopY + rafterTopY - inputs.rafterSize * scale / 2) / 2 + 5} fontSize="16" fill="#2E8B57" fontWeight="bold">
-                        {results.rafterTopHeight}mm
-                      </text>
-                      
-                      {parseFloat(results.rafterAdjustment) > 0 && (
-                        <>
-                          {(() => {
-                            const sashEdgeX = wallX + inputs.sashProjection * scale;
-                            const rafterDropAtSashEdge = inputs.sashProjection * Math.tan(TERRACE_SLOPE * Math.PI / 180) * scale;
-                            const rafterBottomAtSashEdge = rafterTopY + rafterDropAtSashEdge + inputs.rafterSize * scale;
-                            
-                            return (
-                              <>
-                                <line
-                                  x1={sashEdgeX + 10}
-                                  y1={sashTopY}
-                                  x2={sashEdgeX + 10}
-                                  y2={rafterBottomAtSashEdge}
-                                  stroke="#FF8C00"
-                                  strokeWidth="3"
-                                />
-                                <line x1={sashEdgeX + 5} y1={sashTopY} x2={sashEdgeX + 15} y2={sashTopY} stroke="#FF8C00" strokeWidth="3" />
-                                <line x1={sashEdgeX + 5} y1={rafterBottomAtSashEdge} x2={sashEdgeX + 15} y2={rafterBottomAtSashEdge} stroke="#FF8C00" strokeWidth="3" />
-                                
-                                <rect 
-                                  x={sashEdgeX + 20} 
-                                  y={(sashTopY + rafterBottomAtSashEdge) / 2 - 15} 
-                                  width="100" 
-                                  height="30" 
-                                  fill="white" 
-                                  stroke="#FF8C00" 
-                                  strokeWidth="2" 
-                                  rx="3"
-                                />
-                                <text
-                                  x={sashEdgeX + 25}
-                                  y={(sashTopY + rafterBottomAtSashEdge) / 2 + 5}
-                                  fontSize="14"
-                                  fill="#FF8C00"
-                                  fontWeight="bold"
-                                >
-                                  +{results.rafterAdjustment}mm
-                                </text>
-                              </>
-                            );
-                          })()}
-                        </>
-                      )}
-                    </>
-                  );
-                })()}
-              </svg>
-              
-              <div className="mt-6 p-5 bg-blue-50 border-l-4 border-blue-500 rounded">
-                <p className="text-gray-800 leading-relaxed">
-                  <span className="font-bold text-blue-700">図の説明：</span>
-                  <span className="text-blue-600 font-semibold"> 青線</span>がテラス屋根（10°勾配で外側に下がる）、
-                  <span className="text-amber-700 font-semibold"> 茶色線</span>が母屋屋根です。
-                  <span className="text-red-600 font-semibold"> 赤い寸法線</span>が母屋屋根先端とテラス屋根のクリアランスを示します。
-                  {parseFloat(results.rafterAdjustment) > 0 && 
-                    <span className="text-orange-600 font-semibold"> オレンジの寸法線はサッシ干渉を避けるための調整量です。</span>
-                  }
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-      );
+  <style>
+    :root {
+      --ink: #17202a;
+      --muted: #637083;
+      --line: #d8dee7;
+      --panel: #ffffff;
+      --blue: #1768a5;
+      --blue-soft: #eaf5fc;
+      --green: #16855b;
+      --green-soft: #eaf8f1;
+      --amber: #b86b08;
+      --amber-soft: #fff6df;
+      --red: #d43b32;
+      --red-soft: #fff0ee;
+      --shadow: 0 14px 38px rgba(28, 42, 56, .09);
     }
 
-    ReactDOM.render(<TerraceRoofCalculator />, document.getElementById('root'));
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", "Yu Gothic", sans-serif;
+      background: #f2f5f7;
+    }
+    button, input { font: inherit; }
+
+    .app { max-width: 1500px; margin: 0 auto; padding: 24px; }
+    .topbar { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
+    .eyebrow { color: var(--blue); font-size: 12px; font-weight: 800; letter-spacing: .15em; margin-bottom: 7px; }
+    h1 { font-size: clamp(25px, 3vw, 38px); line-height: 1.2; margin: 0; letter-spacing: -.03em; }
+    .subtitle { color: var(--muted); margin: 7px 0 0; font-size: 14px; }
+    .back { border: 1px solid var(--line); background: white; border-radius: 10px; padding: 10px 14px; font-weight: 700; color: #445064; cursor: pointer; }
+
+    .workspace { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
+    .panel { background: var(--panel); border: 1px solid #e7ebef; border-radius: 16px; box-shadow: var(--shadow); }
+    .controls { padding: 22px; position: sticky; top: 18px; }
+    .panel-title { font-size: 19px; font-weight: 800; margin: 0; }
+    .panel-note { margin: 6px 0 20px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .fields { display: grid; gap: 14px; }
+    .field label { display: block; margin-bottom: 6px; color: #344052; font-size: 12px; font-weight: 800; }
+    .input-wrap { display: flex; align-items: center; border: 1.5px solid #cdd5de; border-radius: 10px; background: white; overflow: hidden; transition: .2s; }
+    .input-wrap:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(23,104,165,.12); }
+    input { min-width: 0; width: 100%; border: 0; outline: 0; padding: 11px 12px; font-size: 17px; font-weight: 750; color: var(--ink); }
+    .unit { color: #7b8796; font-size: 12px; font-weight: 700; padding-right: 12px; }
+    .reset { width: 100%; margin-top: 18px; padding: 11px; border: 0; border-radius: 10px; background: #edf1f4; color: #526071; font-weight: 800; cursor: pointer; }
+
+    .main { display: grid; gap: 20px; min-width: 0; }
+    .summary { padding: 20px; display: grid; grid-template-columns: minmax(260px, 1.7fr) repeat(3, minmax(120px, 1fr)); gap: 12px; }
+    .verdict { border-radius: 12px; padding: 16px 18px; display: flex; align-items: center; gap: 13px; border: 2px solid; }
+    .verdict.safe { color: var(--green); background: var(--green-soft); border-color: #62c99e; }
+    .verdict.warning { color: var(--amber); background: var(--amber-soft); border-color: #e7b954; }
+    .verdict.danger { color: var(--red); background: var(--red-soft); border-color: #ef7e76; }
+    .status-icon { width: 35px; height: 35px; border: 2px solid currentColor; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 20px; flex: 0 0 auto; }
+    .verdict-label { font-size: 11px; font-weight: 900; letter-spacing: .12em; opacity: .75; }
+    .verdict-message { margin-top: 3px; font-size: 16px; font-weight: 900; line-height: 1.35; }
+    .metric { border: 1px solid #e2e7ec; background: #f8fafb; border-radius: 12px; padding: 14px; }
+    .metric-label { color: var(--muted); font-size: 11px; font-weight: 800; }
+    .metric-value { margin-top: 7px; font-size: 22px; font-weight: 900; letter-spacing: -.03em; }
+    .metric small { color: #7c8794; font-size: 10px; }
+
+    .drawing-panel { overflow: hidden; }
+    .drawing-head { padding: 18px 20px 14px; border-bottom: 1px solid #e5eaee; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    .drawing-title { margin: 0; font-size: 19px; font-weight: 850; }
+    .drawing-note { color: var(--muted); font-size: 12px; }
+    .canvas-wrap { position: relative; min-height: 620px; background: linear-gradient(#eaf5fa 0 45%, #f7f5ef 45% 100%); }
+    canvas { display: block; width: 100%; height: 620px; }
+    .diagram-badge { position: absolute; top: 14px; left: 14px; padding: 7px 10px; border-radius: 7px; background: rgba(255,255,255,.9); border: 1px solid rgba(46,65,80,.13); color: #415064; font-size: 11px; font-weight: 800; backdrop-filter: blur(8px); }
+    .legend { display: flex; flex-wrap: wrap; gap: 18px; padding: 14px 20px 18px; border-top: 1px solid #e5eaee; color: #546173; font-size: 11px; font-weight: 700; }
+    .legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .swatch { width: 18px; height: 7px; border-radius: 3px; }
+    .site-note { margin: 0 20px 18px; padding: 11px 14px; border-radius: 9px; background: #fff8e9; border: 1px solid #e9ca89; color: #78551b; font-size: 12px; line-height: 1.65; font-weight: 700; }
+
+    @media (max-width: 1250px) {
+      .workspace { grid-template-columns: 1fr; }
+      .controls { position: static; }
+      .fields { grid-template-columns: 1fr 1fr; }
+      .summary { grid-template-columns: 1fr 1fr; }
+      .verdict { grid-column: 1 / -1; }
+    }
+    @media (max-width: 760px) {
+      .app { padding: 14px; }
+      .topbar { align-items: start; }
+      .workspace { grid-template-columns: 1fr; }
+      .controls { position: static; }
+      .fields { grid-template-columns: 1fr 1fr; }
+      .summary { grid-template-columns: 1fr; }
+      .verdict { grid-column: auto; }
+      .canvas-wrap { min-height: 480px; overflow-x: auto; }
+      canvas { width: 860px; height: 480px; }
+      .drawing-note { display: none; }
+    }
+    @media (max-width: 500px) { .fields { grid-template-columns: 1fr; } .back { display: none; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">TERRACE ROOF FITTING CHECK</div>
+        <h1>アルミテラス屋根 干渉チェック</h1>
+        <p class="subtitle">現場採寸から、既存屋根・サッシとの納まりを断面図で確認します。</p>
+      </div>
+      <button class="back" onclick="history.back()">← 目次に戻る</button>
+    </header>
+
+    <section class="workspace">
+      <aside class="panel controls">
+        <h2 class="panel-title">現場寸法</h2>
+        <p class="panel-note">入力した寸法は、判定結果と右側の商品断面図へリアルタイムに反映されます。</p>
+        <div class="fields">
+          <div class="field"><label for="mainRoofSlant">母屋屋根の斜め寸法</label><div class="input-wrap"><input id="mainRoofSlant" type="number" value="530" min="1"><span class="unit">mm</span></div></div>
+          <div class="field"><label for="mainRoofHorizontal">母屋屋根の水平寸法</label><div class="input-wrap"><input id="mainRoofHorizontal" type="number" value="510" min="1"><span class="unit">mm</span></div></div>
+          <div class="field"><label for="sashToEaves">サッシ上端から軒天まで</label><div class="input-wrap"><input id="sashToEaves" type="number" value="200" min="1"><span class="unit">mm</span></div></div>
+          <div class="field"><label for="sashProjection">サッシの飛び出し寸法</label><div class="input-wrap"><input id="sashProjection" type="number" value="30" min="0"><span class="unit">mm</span></div></div>
+          <div class="field"><label for="rafterSize">垂木のサイズ（厚み）</label><div class="input-wrap"><input id="rafterSize" type="number" value="67" min="1"><span class="unit">mm</span></div></div>
+        </div>
+        <button class="reset" id="resetButton">初期寸法に戻す</button>
+      </aside>
+
+      <div class="main">
+        <section class="panel summary" aria-live="polite">
+          <div class="verdict safe" id="verdict">
+            <div class="status-icon" id="statusIcon">✓</div>
+            <div><div class="verdict-label" id="verdictLabel">施工可能</div><div class="verdict-message" id="verdictMessage">干渉しません</div></div>
+          </div>
+          <div class="metric"><div class="metric-label">母屋屋根勾配</div><div class="metric-value" id="roofAngle">—</div><small>水平に対する角度</small></div>
+          <div class="metric"><div class="metric-label">垂木掛け高さ</div><div class="metric-value" id="rafterHeight">—</div><small>サッシ上端基準</small></div>
+          <div class="metric"><div class="metric-label">最小クリアランス</div><div class="metric-value" id="clearance">—</div><small>既存屋根先端部</small></div>
+        </section>
+
+        <section class="panel drawing-panel">
+          <div class="drawing-head">
+            <h2 class="drawing-title">取付納まり断面図</h2>
+            <div class="drawing-note">図は納まり確認用の模式図です</div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="diagram" role="img" aria-label="既存住宅に取り付けたアルミテラス屋根の断面図"></canvas>
+            <div class="diagram-badge">外壁側　←　断面方向　→　テラス先端側</div>
+          </div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#68513d"></i>既存住宅</span>
+            <span><i class="swatch" style="background:#9da7ac"></i>垂木掛け・垂木</span>
+            <span><i class="swatch" id="statusSwatch" style="background:#16855b"></i>判定箇所</span>
+          </div>
+          <p class="site-note">施工上の注意：この計算は、サッシ最外面でサッシ上端と垂木下面が接する「クリアランス 0 mm」を最低基準としています。実施工では、施工誤差や部材のたわみ等を考慮し、別途クリアランスを確保してください。図では部材を識別しやすいよう、サッシとの間にわずかな隙間を設けて表示しています。</p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DEFAULTS = { mainRoofSlant: 530, mainRoofHorizontal: 510, sashToEaves: 200, sashProjection: 30, rafterSize: 67 };
+    const TERRACE_SLOPE = 10;
+    const ids = Object.keys(DEFAULTS);
+    const canvas = document.getElementById('diagram');
+    const ctx = canvas.getContext('2d');
+
+    function values() {
+      return Object.fromEntries(ids.map(id => [id, Math.max(0, Number(document.getElementById(id).value) || 0)]));
+    }
+
+    function calculate(i) {
+      const validTriangle = i.mainRoofSlant > i.mainRoofHorizontal && i.mainRoofHorizontal > 0;
+      const mainRoofVertical = validTriangle ? Math.sqrt(i.mainRoofSlant ** 2 - i.mainRoofHorizontal ** 2) : 0;
+      const mainRoofAngle = validTriangle ? Math.atan2(mainRoofVertical, i.mainRoofHorizontal) * 180 / Math.PI : 0;
+      const terraceRatio = Math.tan(TERRACE_SLOPE * Math.PI / 180);
+      const mainRatio = i.mainRoofHorizontal ? mainRoofVertical / i.mainRoofHorizontal : 0;
+      const adjustment = i.sashProjection > 0 ? Math.ceil(i.sashProjection * terraceRatio) : 0;
+      const rafterTopHeight = i.rafterSize + adjustment;
+      const terraceTopAtEave = rafterTopHeight - i.mainRoofHorizontal * terraceRatio;
+      const mainRoofBottomAtEave = i.sashToEaves - i.mainRoofHorizontal * mainRatio;
+      const clearance = mainRoofBottomAtEave - terraceTopAtEave;
+      const status = !validTriangle || clearance < 0 ? 'danger' : clearance < 10 ? 'warning' : 'safe';
+      return { validTriangle, mainRoofVertical, mainRoofAngle, adjustment, rafterTopHeight, clearance, status };
+    }
+
+    function roundRect(x, y, w, h, r, fill, stroke, lineWidth = 1) {
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+    }
+
+    function line(x1, y1, x2, y2, color, width = 1, dash = []) {
+      ctx.save(); ctx.beginPath(); ctx.setLineDash(dash); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(); ctx.restore();
+    }
+
+    function polygon(points, fill, stroke, width = 1) {
+      ctx.beginPath(); points.forEach(([x,y], n) => n ? ctx.lineTo(x,y) : ctx.moveTo(x,y)); ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
+    }
+
+    function label(text, x, y, options = {}) {
+      const { color = '#273444', size = 13, weight = 700, align = 'left', bg = 'rgba(255,255,255,.94)', border = '#cfd8df', padX = 9, padY = 6 } = options;
+      ctx.save(); ctx.font = `${weight} ${size}px -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+      const w = ctx.measureText(text).width + padX * 2, h = size + padY * 2;
+      const left = align === 'center' ? x - w/2 : align === 'right' ? x - w : x;
+      roundRect(left, y - h/2, w, h, 5, bg, border, 1);
+      ctx.fillStyle = color; ctx.fillText(text, x + (align === 'left' ? padX : align === 'right' ? -padX : 0), y);
+      ctx.restore();
+    }
+
+    function arrowHead(x, y, angle, color, size = 7) {
+      ctx.save(); ctx.translate(x,y); ctx.rotate(angle); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-size,-size*.55); ctx.lineTo(-size,size*.55); ctx.closePath(); ctx.fillStyle=color; ctx.fill(); ctx.restore();
+    }
+
+    function dimension(x1, y1, x2, y2, text, color, textOffset = 0) {
+      line(x1,y1,x2,y2,color,1.6); const a = Math.atan2(y2-y1,x2-x1); arrowHead(x1,y1,a,color); arrowHead(x2,y2,a+Math.PI,color);
+      label(text,(x1+x2)/2,(y1+y2)/2+textOffset,{color,border:color,size:12,weight:850,align:'center',padX:7,padY:4});
+    }
+
+    function draw(i, r) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      const W = rect.width, H = rect.height;
+      ctx.clearRect(0,0,W,H);
+
+      const baseW = 1120, baseH = 620;
+      const fit = Math.min(W/baseW, H/baseH);
+      const ox = (W-baseW*fit)/2, oy = (H-baseH*fit)/2;
+      ctx.save(); ctx.translate(ox,oy); ctx.scale(fit,fit);
+
+      // Every measured point shares one scale and one datum: the outside face of the wall.
+      const scale = Math.max(.42, Math.min(.78, 470/Math.max(i.mainRoofHorizontal,1)));
+      const wallX = 260, sashTop = 430;
+      const roofUnderWallY = sashTop - i.sashToEaves*scale;
+      const roofRun = i.mainRoofHorizontal*scale;
+      const roofEndX = wallX + roofRun;
+      const roofUnderEndY = roofUnderWallY + r.mainRoofVertical*scale;
+      // Existing eaves are a complete roof assembly; the aluminum rafter is visually much slimmer.
+      const roofBody = 72;
+      const sashDisplayGap = 4;
+      const terraceTopWallY = sashTop - r.rafterTopHeight*scale - sashDisplayGap;
+      const terraceRun = Math.min(720, roofRun+280);
+      const terraceEndX = wallX + terraceRun;
+      const terraceTopEndY = terraceTopWallY + terraceRun*Math.tan(TERRACE_SLOPE*Math.PI/180);
+      const rafterDepth = Math.max(24, i.rafterSize*scale*.90);
+      const tAngle = TERRACE_SLOPE*Math.PI/180;
+      const sashOut = i.sashProjection*scale;
+      const statusColor = r.status==='safe' ? '#16855b' : r.status==='warning' ? '#b86b08' : '#d43b32';
+
+      // Existing wall.
+      ctx.fillStyle='#e7dfd2'; ctx.fillRect(92,68,wallX-92,500);
+      for(let y=84;y<568;y+=25) { line(92,y,wallX,y,'#c7bbaa',1); line(92,y+2,wallX,y+2,'rgba(255,255,255,.7)',1); }
+      line(wallX,68,wallX,568,'#68513d',3);
+
+      // Existing roof. Its underside is the measured eaves line.
+      polygon([[wallX,roofUnderWallY-roofBody],[roofEndX+20,roofUnderEndY-roofBody],[roofEndX+20,roofUnderEndY],[wallX,roofUnderWallY]],'#8d643d','#5b3d28',2);
+      polygon([[wallX,roofUnderWallY-roofBody-10],[roofEndX+28,roofUnderEndY-roofBody-10],[roofEndX+21,roofUnderEndY-roofBody+3],[wallX,roofUnderWallY-roofBody+3]],'#3d4650','#252d34',2);
+      for(let t=.08;t<1;t+=.13) { const x=wallX+roofRun*t, y=roofUnderWallY+(roofUnderEndY-roofUnderWallY)*t; line(x,y-roofBody-12,x+17,y-roofBody-8,'#77818a',3); }
+      line(wallX,roofUnderWallY,roofEndX,roofUnderEndY,'#e9dfcf',5);
+      roundRect(roofEndX+8,roofUnderEndY-roofBody-10,27,roofBody+13,2,'#6f5742','#473727',2);
+      label('既存屋根',wallX+roofRun*.66,roofUnderWallY+roofRun*.66*Math.tan(r.mainRoofAngle*Math.PI/180)-roofBody*.48,{color:'#5b422f',border:'#8d735b',bg:'rgba(255,250,244,.94)',align:'center'});
+      label('軒天',wallX+112,roofUnderWallY+27,{color:'#6e5b49',border:'#b8a995',align:'center',size:11});
+
+      // Neutral sash symbol: only the top edge and projection are relevant.
+      ctx.fillStyle='#d9dde0'; ctx.fillRect(wallX,sashTop,sashOut,128);
+      ctx.strokeStyle='#65717a'; ctx.lineWidth=2; ctx.strokeRect(wallX,sashTop,sashOut,128);
+      line(wallX+sashOut,sashTop,wallX+sashOut,sashTop+128,'#37434b',4);
+      line(wallX,sashTop,wallX+sashOut,sashTop,'#37434b',4);
+      label('サッシ',wallX+sashOut+45,sashTop+105,{color:'#4e5a63',border:'#8b959c',size:11});
+
+      // Wall-side silhouette based on YKK AP Solaria wall-mounted detail:
+      // a slim 67.5 mm-class hanger fixed to the wall, with the rafter starting at its outer lip.
+      const hangerH=Math.max(rafterDepth+5,34);
+      roundRect(wallX,terraceTopWallY-2,13,hangerH+4,2,'#aeb5b9','#46525a',2);
+      polygon([
+        [wallX+13,terraceTopWallY],
+        [wallX+24,terraceTopWallY+2],
+        [wallX+27,terraceTopWallY+7],
+        [wallX+27,terraceTopWallY+rafterDepth],
+        [wallX+20,terraceTopWallY+hangerH],
+        [wallX+13,terraceTopWallY+hangerH]
+      ],'#c3c8cb','#46525a',1.8);
+      line(wallX+6,terraceTopWallY+3,wallX+6,terraceTopWallY+hangerH-3,'rgba(255,255,255,.65)',1.3);
+      label('垂木掛け',wallX-22,terraceTopWallY-28,{color:'#45515a',border:'#7f8a91',align:'center',size:11});
+
+      // Rafter is shown as its calculation envelope: top and bottom remain rafterSize apart vertically.
+      // This is deliberate because the interference formula also treats rafterSize as the vertical member depth.
+      const rafterStartX=wallX+20;
+      const rafterStartTop=terraceTopWallY+(rafterStartX-wallX)*Math.tan(tAngle);
+      const rafterEndTop=terraceTopEndY;
+      const aluminum=ctx.createLinearGradient(0,terraceTopWallY,0,terraceTopWallY+rafterDepth); aluminum.addColorStop(0,'#d8dcde'); aluminum.addColorStop(.48,'#aeb5b9'); aluminum.addColorStop(1,'#858f95');
+      polygon([[rafterStartX,rafterStartTop],[terraceEndX,rafterEndTop],[terraceEndX,rafterEndTop+rafterDepth],[rafterStartX,rafterStartTop+rafterDepth]],aluminum,'#4d5961',2);
+      line(rafterStartX+8,rafterStartTop+6,terraceEndX-8,rafterEndTop+6,'rgba(255,255,255,.72)',2);
+      line(rafterStartX+8,rafterStartTop+rafterDepth-6,terraceEndX-8,rafterEndTop+rafterDepth-6,'rgba(55,67,74,.4)',1.3);
+      label('垂木（10°）',wallX+terraceRun*.70,terraceTopWallY+terraceRun*.70*Math.tan(tAngle)+rafterDepth+30,{color:'#45515a',border:'#7f8a91',align:'center',size:11});
+
+      // Vertical input: sash top to eaves underside, both at the outside wall face.
+      line(wallX-12,roofUnderWallY,105,roofUnderWallY,'#315f7a',1,[4,4]); line(wallX-12,sashTop,105,sashTop,'#315f7a',1,[4,4]);
+      dimension(122,roofUnderWallY,122,sashTop,`${i.sashToEaves.toFixed(0)} mm`,'#315f7a',0);
+
+      // Existing roof horizontal and sloping dimensions use the same two measured endpoints.
+      line(wallX,roofUnderWallY-roofBody-14,wallX,75,'#82532f',1,[4,4]); line(roofEndX,roofUnderEndY-roofBody-14,roofEndX,75,'#82532f',1,[4,4]);
+      dimension(wallX,90,roofEndX,90,`水平 ${i.mainRoofHorizontal.toFixed(0)} mm`,'#82532f',0);
+      const slantOffset=65;
+      line(wallX,roofUnderWallY,wallX,roofUnderWallY-slantOffset,'#82532f',1,[4,4]);
+      line(roofEndX,roofUnderEndY,roofEndX,roofUnderEndY-slantOffset,'#82532f',1,[4,4]);
+      dimension(wallX,roofUnderWallY-slantOffset,roofEndX,roofUnderEndY-slantOffset,`斜め ${i.mainRoofSlant.toFixed(0)} mm`,'#82532f',-25);
+
+      // Sash projection is measured horizontally from wall face to the sash outer face.
+      const sashDimY=548;
+      line(wallX,sashTop+128,wallX,sashDimY,'#59646d',1,[4,4]); line(wallX+sashOut,sashTop+128,wallX+sashOut,sashDimY,'#59646d',1,[4,4]);
+      dimension(wallX,sashDimY,wallX+sashOut,sashDimY,`${i.sashProjection.toFixed(0)} mm`,'#59646d',-18);
+
+      // Clearance: existing-roof underside to rafter top, vertically at the roof tip.
+      const terraceTopAtRoofEnd = terraceTopWallY + roofRun*Math.tan(tAngle);
+      const markerX=roofEndX+58;
+      const markerTop=Math.min(roofUnderEndY,terraceTopAtRoofEnd), markerBottom=Math.max(roofUnderEndY,terraceTopAtRoofEnd);
+      ctx.save(); ctx.shadowColor=statusColor; ctx.shadowBlur=r.status==='danger'?18:7;
+      dimension(markerX,markerTop,markerX,markerBottom,`${r.clearance.toFixed(1)} mm`,statusColor,57);
+      ctx.restore();
+      line(roofEndX+4,roofUnderEndY,markerX,roofUnderEndY,statusColor,1.5,[4,3]);
+      line(roofEndX+4,terraceTopAtRoofEnd,markerX,terraceTopAtRoofEnd,statusColor,1.5,[4,3]);
+      label(r.status==='safe'?'クリアランス確保':r.status==='warning'?'要注意：余裕小':'干渉箇所',roofEndX+155,(markerTop+markerBottom)/2-31,{color:statusColor,border:statusColor,align:'center',size:12,weight:900});
+
+      // Rafter-hanger height and rafter thickness, as used by the calculation.
+      const hangerDimX=wallX+82;
+      line(wallX+18,terraceTopWallY,hangerDimX,terraceTopWallY,'#1768a5',1,[4,4]); line(wallX+sashOut+5,sashTop,hangerDimX,sashTop,'#1768a5',1,[4,4]);
+      dimension(hangerDimX,terraceTopWallY,hangerDimX,sashTop,`${r.rafterTopHeight.toFixed(1)} mm`,'#1768a5',0);
+      const thicknessX=wallX+145, thicknessTop=terraceTopWallY+145*Math.tan(tAngle);
+      dimension(thicknessX,thicknessTop,thicknessX,thicknessTop+rafterDepth,`${i.rafterSize.toFixed(0)} mm`,'#59646d',0);
+
+      ctx.restore();
+    }
+
+    function update() {
+      const i=values(), r=calculate(i);
+      const verdict=document.getElementById('verdict'); verdict.className=`verdict ${r.status}`;
+      const messages = r.validTriangle ? {
+        safe:['✓','施工可能',`干渉なし・クリアランス ${r.clearance.toFixed(0)} mm`],
+        warning:['!','要注意',`クリアランス ${r.clearance.toFixed(0)} mm（10 mm未満）`],
+        danger:['×','干渉あり',`既存屋根と ${Math.abs(r.clearance).toFixed(0)} mm 干渉します`]
+      }[r.status] : ['!','入力確認','斜め寸法は水平寸法より大きくしてください'];
+      document.getElementById('statusIcon').textContent=messages[0]; document.getElementById('verdictLabel').textContent=messages[1]; document.getElementById('verdictMessage').textContent=messages[2];
+      document.getElementById('roofAngle').textContent=`${r.mainRoofAngle.toFixed(1)}°`; document.getElementById('rafterHeight').textContent=`${r.rafterTopHeight.toFixed(1)} mm`; document.getElementById('clearance').textContent=`${r.clearance.toFixed(1)} mm`;
+      document.getElementById('statusSwatch').style.background=r.status==='safe'?'#16855b':r.status==='warning'?'#b86b08':'#d43b32';
+      draw(i,r);
+    }
+
+    ids.forEach(id=>document.getElementById(id).addEventListener('input',update));
+    document.getElementById('resetButton').addEventListener('click',()=>{ ids.forEach(id=>document.getElementById(id).value=DEFAULTS[id]); update(); });
+    let resizeTimer; window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(update,80)});
+    update();
   </script>
 </body>
-
-
 </html>
-
-
